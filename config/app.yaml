@@ -1,0 +1,110 @@
+﻿app:
+  port: 50001
+  log_level: INFO
+
+monitor:
+  default_period: 1m
+  periods:
+    - 1m
+    - 5m
+  refresh_seconds: 60
+  cache_ttl_seconds: 50
+  default_watchlist:
+    - 000988.SZ
+    - 600343.SH
+    - 603655.SH
+    - 605133.SH
+    - 603730.SH
+    - 688485.SH
+    - 688125.SH
+    - 688807.SH
+    - 688179.SH
+    - 688535.SH
+    - 000070.SZ
+    - 300442.SZ
+    - 301232.SZ
+    - 300843.SZ
+    - 300137.SZ
+    - 000988.SZ
+    - 002865.SZ
+    - 002138.SZ
+    - 002149.SZ
+
+
+indicators:
+  kdj:
+    n: 9
+    k: 3
+    d: 3
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  rsi:
+    period: 14
+
+volume:
+  lookback: 20
+
+signals:
+  thresholds:
+    A: 8
+    B: 6
+    C: 4
+  cooldown_bars: 6
+  min_bars: 30
+  notify_levels:
+    - A
+    - B
+  location:
+    enabled: true
+    lookback: 20
+    near_atr: 0.6
+    score_bonus: 2
+    a_max_atr: 0.7
+  mtf_filter:
+    enabled: true
+    base_period: 1m
+    higher_period: 5m
+    mode: non_opposite
+    min_bars: 20
+    min_score: 2
+
+visual:
+  ma:
+    - 5
+    - 10
+    - 20
+    - 60
+  vwap:
+    lookback: 20
+  boll:
+    enabled: true
+    n: 20
+    k: 2.0
+    squeeze_pctl: 0.1
+  atr:
+    enabled: true
+    n: 14
+  orb:
+    enabled: true
+    window: 15
+    vol_factor: 1.5
+  kstrength:
+    enabled: true
+    cs_threshold: 0.7
+    body_threshold: 0.6
+
+notifications:
+  windows:
+    enabled: true
+    levels:
+      - A
+      - B
+    cooldown_minutes: 15
+  mac:
+    enabled: true
+    levels:
+      - A
+      - B
+    cooldown_minutes: 15

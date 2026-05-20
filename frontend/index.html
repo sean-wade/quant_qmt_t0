@@ -1,0 +1,863 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniQMT T0 监控台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: #f3efe6;
+            --panel: rgba(255,255,255,0.92);
+            --panel-strong: #fffdf8;
+            --ink: #17212b;
+            --muted: #68737d;
+            --line: rgba(23,33,43,0.12);
+            --accent: #c96f2d;
+            --accent-2: #0f5d73;
+            --buy: #d84a38;
+            --sell: #0f8f62;
+            --hold: #8b96a0;
+            --shadow: 0 18px 45px rgba(22, 34, 49, 0.08);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(201,111,45,0.14), transparent 28%),
+                radial-gradient(circle at top right, rgba(15,93,115,0.16), transparent 24%),
+                linear-gradient(180deg, #f5f1e8 0%, #eef2f4 100%);
+            min-height: 100vh;
+        }
+
+        .shell {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, rgba(255,253,248,0.92), rgba(245,238,224,0.95));
+            border: 1px solid rgba(201,111,45,0.18);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            padding: 22px 24px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 0.02em;
+        }
+
+        .subline {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .status-pill {
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: rgba(15,93,115,0.12);
+            color: var(--accent-2);
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr 0.8fr 0.9fr 0.9fr 1fr auto auto auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input, select, button {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.95);
+            color: var(--ink);
+            font-size: 14px;
+            padding: 11px 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: rgba(201,111,45,0.55);
+            box-shadow: 0 0 0 4px rgba(201,111,45,0.12);
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: 700;
+            background: linear-gradient(135deg, #cc7b3f, #d89a58);
+            color: white;
+            border: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 18px rgba(201,111,45,0.22);
+        }
+
+        .ghost {
+            background: rgba(15,93,115,0.10);
+            color: var(--accent-2);
+        }
+
+        .mode-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .level-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.95);
+            min-height: 44px;
+            flex-wrap: wrap;
+        }
+
+        .level-filter-title {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .level-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .level-chip input {
+            margin: 0;
+            width: 14px;
+            height: 14px;
+            accent-color: var(--accent-2);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #0f5d73, #33829a);
+            color: white;
+        }
+
+        .layout {
+            margin-top: 22px;
+            display: grid;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid rgba(23,33,43,0.08);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar {
+            padding: 18px;
+            display: grid;
+            gap: 14px;
+            align-content: start;
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+
+        .watch-item {
+            border: 1px solid rgba(23,33,43,0.08);
+            border-radius: 16px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.82);
+            display: grid;
+            gap: 6px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .watch-item:hover { transform: translateY(-1px); }
+        .watch-item.active { border-color: rgba(201,111,45,0.55); }
+        .watch-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+        .watch-symbol { font-weight: 800; }
+        .watch-name { color: var(--muted); font-size: 13px; }
+        .watch-stats { color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .watch-signal { font-size: 12px; font-weight: 700; }
+        .buy { color: var(--buy); }
+        .sell { color: var(--sell); }
+        .hold { color: var(--hold); }
+
+        .content {
+            display: grid;
+            gap: 18px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1.3fr repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .summary-card {
+            padding: 18px;
+            min-height: 124px;
+        }
+
+        .summary-card.primary {
+            background: linear-gradient(135deg, rgba(23,33,43,0.96), rgba(48,68,88,0.96));
+            color: white;
+        }
+
+        .summary-card.primary .muted { color: rgba(255,255,255,0.72); }
+        .summary-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+        .summary-card.primary .summary-label { color: rgba(255,255,255,0.62); }
+        .summary-value { font-size: 28px; font-weight: 800; margin-top: 10px; }
+        .summary-extra { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .summary-card.primary .summary-extra { color: rgba(255,255,255,0.82); }
+
+        .chart-panel { padding: 18px; }
+        .chart-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chart-subtitle { color: var(--muted); font-size: 13px; }
+        .chart { width: 100%; height: 460px; }
+        #momentumChart { height: 300px; }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 18px;
+        }
+
+        .signals-panel, .reason-panel { padding: 18px; }
+        .signals-list { display: grid; gap: 10px; max-height: 380px; overflow: auto; }
+        .signal-item {
+            border: 1px solid rgba(23,33,43,0.08);
+            border-radius: 16px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.84);
+            display: grid;
+            gap: 6px;
+        }
+
+        .signal-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+        .signal-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
+
+        .kv-list { display: grid; gap: 10px; }
+        .kv-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px dashed rgba(23,33,43,0.10);
+            padding-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .muted { color: var(--muted); }
+
+        .error-banner {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(216, 74, 56, 0.10);
+            border: 1px solid rgba(216, 74, 56, 0.22);
+            color: #9f2d21;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(23, 33, 43, 0.18);
+            backdrop-filter: blur(2px);
+            z-index: 9999;
+        }
+
+        .loading-card {
+            min-width: 260px;
+            padding: 18px 22px;
+            border-radius: 18px;
+            background: rgba(255, 253, 248, 0.98);
+            border: 1px solid rgba(201,111,45,0.18);
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 34px;
+            height: 34px;
+            margin: 0 auto 12px;
+            border: 3px solid rgba(15,93,115,0.14);
+            border-top-color: var(--accent-2);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1200px) {
+            .toolbar { grid-template-columns: 1fr 1fr 1fr; }
+            .layout { grid-template-columns: 1fr; }
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+            .bottom-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 720px) {
+            .shell { padding: 14px; }
+            .toolbar, .summary-grid { grid-template-columns: 1fr; }
+            .chart { height: 360px; }
+            #momentumChart { height: 260px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="hero panel">
+            <div class="hero-top">
+                <div>
+                    <h1>MiniQMT T+0 做T监控台</h1>
+                    <div class="subline">基于 miniqmt 分钟线、MACD / KDJ / BOLL / VWAP 多因子共振，偏保守地输出日内做T建议。</div>
+                </div>
+                <div id="marketStatus" class="status-pill">状态加载中</div>
+            </div>
+            <div class="toolbar">
+                <input id="symbolInput" type="text" placeholder="输入股票代码，如 000988.SZ 或 600519">
+                <select id="periodSelect">
+                    <option value="5m">5分钟</option>
+                    <option value="1m">1分钟</option>
+                </select>
+                <input id="dateInput" type="date" style="display:none;">
+                <div class="mode-group">
+                    <button id="realtimeBtn" class="mode-btn active">实时</button>
+                    <button id="historyBtn" class="mode-btn ghost">历史</button>
+                </div>
+                <select id="sortSelect">
+                    <option value="change_desc">涨幅降序</option>
+                    <option value="change_asc">涨幅升序</option>
+                    <option value="symbol_asc">代码升序</option>
+                </select>
+                <div class="level-filter">
+                    <span class="level-filter-title">信号级别</span>
+                    <label class="level-chip"><input type="checkbox" data-level="A" checked> A</label>
+                    <label class="level-chip"><input type="checkbox" data-level="B" checked> B</label>
+                    <label class="level-chip"><input type="checkbox" data-level="C"> C</label>
+                </div>
+                <button id="loadBtn">加载</button>
+                <button id="watchBtn" class="ghost">加入监控</button>
+                <button id="removeBtn" class="ghost">移出监控</button>
+            </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner"></div>
+
+        <div class="layout">
+            <aside class="sidebar panel">
+                <div class="panel-title">监控列表</div>
+                <div id="watchList"></div>
+            </aside>
+
+            <main class="content">
+                <section class="summary-grid">
+                    <div class="summary-card primary panel">
+                        <div class="summary-label">最新建议</div>
+                        <div id="summaryAction" class="summary-value">--</div>
+                        <div id="summaryReason" class="summary-extra muted">等待加载</div>
+                    </div>
+                    <div class="summary-card panel">
+                        <div class="summary-label">最新价格</div>
+                        <div id="summaryPrice" class="summary-value">--</div>
+                        <div id="summaryChange" class="summary-extra">--</div>
+                    </div>
+                    <div class="summary-card panel">
+                        <div class="summary-label">综合分数</div>
+                        <div id="summaryScore" class="summary-value">--</div>
+                        <div id="summaryLevel" class="summary-extra">--</div>
+                    </div>
+                    <div class="summary-card panel">
+                        <div class="summary-label">KDJ / RSI</div>
+                        <div id="summaryKdj" class="summary-value">--</div>
+                        <div id="summaryRsi" class="summary-extra">--</div>
+                    </div>
+                    <div class="summary-card panel">
+                        <div class="summary-label">MACD / VWAP</div>
+                        <div id="summaryMacd" class="summary-value">--</div>
+                        <div id="summaryVwap" class="summary-extra">--</div>
+                    </div>
+                </section>
+
+                <section class="chart-panel panel">
+                    <div class="chart-head">
+                        <div>
+                            <div class="panel-title">价格与信号</div>
+                            <div id="chartTitle" class="chart-subtitle">--</div>
+                        </div>
+                    </div>
+                    <div id="priceChart" class="chart"></div>
+                </section>
+
+                <section class="chart-panel panel">
+                    <div class="chart-head">
+                        <div>
+                            <div class="panel-title">动量面板</div>
+                            <div class="chart-subtitle">KDJ、RSI 与 MACD 变化</div>
+                        </div>
+                    </div>
+                    <div id="momentumChart" class="chart"></div>
+                </section>
+
+                <section class="bottom-grid">
+                    <div class="signals-panel panel">
+                        <div class="panel-title">当日信号列表</div>
+                        <div id="signalsList" class="signals-list"></div>
+                    </div>
+                    <div class="reason-panel panel">
+                        <div class="panel-title">最新指标快照</div>
+                        <div id="latestMetrics" class="kv-list"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-card">
+            <div class="loading-spinner"></div>
+            <div id="loadingText">加载中...</div>
+        </div>
+    </div>
+    <script>
+        const API_BASE = `${window.location.origin}/api`;
+        const today = new Date().toISOString().split('T')[0];
+        let currentSymbol = '';
+        let currentPeriod = '5m';
+        let currentMode = 'realtime';
+        let currentDate = today;
+        let refreshTimer = null;
+        let latestDashboard = null;
+        let currentSort = 'change_desc';
+        let visibleLevels = new Set(['A', 'B']);
+
+        const priceChart = echarts.init(document.getElementById('priceChart'));
+        const momentumChart = echarts.init(document.getElementById('momentumChart'));
+        window.addEventListener('resize', () => { priceChart.resize(); momentumChart.resize(); });
+
+        document.getElementById('dateInput').value = today;
+        document.getElementById('periodSelect').value = currentPeriod;
+
+        document.getElementById('loadBtn').addEventListener('click', () => loadDashboard());
+        document.getElementById('watchBtn').addEventListener('click', addToWatchlist);
+        document.getElementById('removeBtn').addEventListener('click', removeFromWatchlist);
+        document.getElementById('periodSelect').addEventListener('change', e => {
+            currentPeriod = e.target.value;
+            loadOverview();
+            loadDashboard();
+        });
+        document.getElementById('sortSelect').addEventListener('change', e => {
+            currentSort = e.target.value;
+            loadOverview();
+        });
+        document.querySelectorAll('[data-level]').forEach(el => {
+            el.addEventListener('change', handleLevelFilterChange);
+        });
+        document.getElementById('symbolInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') loadDashboard();
+        });
+        document.getElementById('dateInput').addEventListener('change', e => {
+            currentDate = e.target.value;
+            if (currentMode === 'history') loadDashboard();
+        });
+        document.getElementById('realtimeBtn').addEventListener('click', () => setMode('realtime'));
+        document.getElementById('historyBtn').addEventListener('click', () => setMode('history'));
+
+        async function fetchJson(url, options = {}) {
+            const res = await fetch(url, options);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        }
+
+        function setLoading(active, text = '加载中...') {
+            const overlay = document.getElementById('loadingOverlay');
+            const label = document.getElementById('loadingText');
+            label.textContent = text;
+            overlay.style.display = active ? 'flex' : 'none';
+        }
+
+        function isLevelVisible(level) {
+            return Boolean(level) && visibleLevels.has(level);
+        }
+
+        function getFilteredSignals(signals) {
+            return (signals || []).filter(item => isLevelVisible(item.level));
+        }
+
+        function getLatestVisibleSignal(signals) {
+            const filtered = getFilteredSignals(signals);
+            return filtered.length ? filtered[filtered.length - 1] : null;
+        }
+
+        function handleLevelFilterChange() {
+            const checked = Array.from(document.querySelectorAll('[data-level]:checked')).map(el => el.dataset.level);
+            visibleLevels = checked.length ? new Set(checked) : new Set(['A', 'B']);
+            document.querySelectorAll('[data-level]').forEach(el => {
+                el.checked = visibleLevels.has(el.dataset.level);
+            });
+            loadOverview();
+            if (latestDashboard) {
+                renderDashboard(latestDashboard);
+            }
+        }
+
+        function clearErrorBanner() {
+            const banner = document.getElementById('errorBanner');
+            banner.style.display = 'none';
+            banner.textContent = '';
+        }
+
+        function showErrorBanner(message) {
+            const banner = document.getElementById('errorBanner');
+            banner.textContent = message;
+            banner.style.display = 'block';
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('realtimeBtn').classList.toggle('active', mode === 'realtime');
+            document.getElementById('historyBtn').classList.toggle('active', mode === 'history');
+            document.getElementById('realtimeBtn').classList.toggle('ghost', mode !== 'realtime');
+            document.getElementById('historyBtn').classList.toggle('ghost', mode !== 'history');
+            document.getElementById('dateInput').style.display = mode === 'history' ? 'block' : 'none';
+            if (mode === 'realtime') {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+            loadDashboard();
+        }
+
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            refreshTimer = setInterval(() => {
+                if (currentMode === 'realtime' && currentSymbol) {
+                    loadOverview();
+                    loadDashboard(false);
+                }
+            }, 60000);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshTimer) clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+
+        async function loadHealth() {
+            try {
+                const data = await fetchJson(`${API_BASE}/health`);
+                const marketOpen = data.data.market_open;
+                document.getElementById('marketStatus').textContent = marketOpen ? '交易时段监控中' : '非交易时段';
+                document.getElementById('marketStatus').style.background = marketOpen ? 'rgba(15,143,98,0.12)' : 'rgba(139,150,160,0.14)';
+                document.getElementById('marketStatus').style.color = marketOpen ? '#0f8f62' : '#6b7680';
+            } catch (_) {}
+        }
+
+        async function loadOverview() {
+            const result = await fetchJson(`${API_BASE}/watchlist/overview?period=${currentPeriod}`);
+            const items = sortWatchlistItems(result.data || []);
+            renderWatchlist(items);
+            if (!currentSymbol && items.length) {
+                currentSymbol = items[0].symbol;
+                document.getElementById('symbolInput').value = currentSymbol;
+            }
+        }
+
+        function sortWatchlistItems(items) {
+            const list = [...items];
+            if (currentSort === 'change_asc') {
+                return list.sort((a, b) => Number(a.change_pct || 0) - Number(b.change_pct || 0));
+            }
+            if (currentSort === 'symbol_asc') {
+                return list.sort((a, b) => String(a.symbol || '').localeCompare(String(b.symbol || '')));
+            }
+            return list.sort((a, b) => Number(b.change_pct || 0) - Number(a.change_pct || 0));
+        }
+
+        function renderWatchlist(items) {
+            const container = document.getElementById('watchList');
+            if (!items.length) {
+                container.innerHTML = '<div class="empty">监控列表为空</div>';
+                return;
+            }
+            container.innerHTML = items.map(item => {
+                const visible = isLevelVisible(item.level);
+                const action = visible ? item.action : 'HOLD';
+                const cls = action === 'BUY' ? 'buy' : action === 'SELL' ? 'sell' : 'hold';
+                const active = item.symbol === currentSymbol ? 'active' : '';
+                const signalText = visible && item.level ? `${item.level}级 ${item.action === 'BUY' ? '买' : '卖'}` : '观望';
+                return `
+                    <div class="watch-item ${active}" data-symbol="${item.symbol}">
+                        <div class="watch-row">
+                            <div class="watch-symbol">${item.symbol}</div>
+                            <div class="watch-signal ${cls}">${signalText}</div>
+                        </div>
+                        <div class="watch-name">${item.name || '--'}</div>
+                        <div class="watch-row">
+                            <div>${Number(item.last_price || 0).toFixed(2)}</div>
+                            <div class="${item.change_pct >= 0 ? 'buy' : 'sell'}">${Number(item.change_pct || 0).toFixed(2)}%</div>
+                        </div>
+                        <div class="watch-stats">高 ${Number(item.day_high || 0).toFixed(2)} / 低 ${Number(item.day_low || 0).toFixed(2)}</div>
+                    </div>`;
+            }).join('');
+            container.querySelectorAll('.watch-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    currentSymbol = el.dataset.symbol;
+                    document.getElementById('symbolInput').value = currentSymbol;
+                    renderWatchlist(items);
+                    loadDashboard();
+                });
+            });
+        }
+
+        async function loadDashboard(showError = true) {
+            const inputSymbol = document.getElementById('symbolInput').value.trim();
+            if (inputSymbol) currentSymbol = inputSymbol;
+            if (!currentSymbol) return;
+            const params = new URLSearchParams({ symbol: currentSymbol, period: currentPeriod });
+            if (currentMode === 'history') params.set('date', currentDate);
+            document.getElementById('summaryReason').textContent = '加载中...';
+            clearErrorBanner();
+            setLoading(true, currentMode === 'history' ? '正在加载历史数据...' : '正在加载实时数据...');
+            try {
+                console.log('loading dashboard', params.toString());
+                const result = await fetchJson(`${API_BASE}/dashboard?${params.toString()}`);
+                latestDashboard = result.data;
+                renderDashboard(result.data);
+            } catch (err) {
+                console.error('dashboard load failed', err);
+                if (showError) {
+                    document.getElementById('summaryReason').textContent = `加载失败: ${err.message}`;
+                    showErrorBanner(`加载失败：${err.message}`);
+                }
+            } finally {
+                setLoading(false);
+            }
+        }
+        function renderDashboard(data) {
+            const summary = data.summary || {};
+            const indicators = data.indicators || [];
+            const signals = getFilteredSignals(data.signals || []);
+            const latest = getLatestVisibleSignal(data.signals || []) || {};
+            const summaryReason = latest.reason || '当前筛选级别下没有触发做T信号';
+            document.getElementById('chartTitle').textContent = `${data.name || '--'} ${data.symbol || ''} · ${data.period} · ${data.date}`;
+            document.getElementById('summaryAction').textContent = latest.label || '观望';
+            document.getElementById('summaryAction').className = `summary-value ${latest.action === 'BUY' ? 'buy' : latest.action === 'SELL' ? 'sell' : 'hold'}`;
+            document.getElementById('summaryReason').textContent = summaryReason;
+            document.getElementById('summaryPrice').textContent = Number(summary.last_price || 0).toFixed(2);
+            document.getElementById('summaryChange').textContent = `${Number(summary.change_pct || 0).toFixed(2)}%`;
+            document.getElementById('summaryChange').className = `summary-extra ${summary.change_pct >= 0 ? 'buy' : 'sell'}`;
+            document.getElementById('summaryScore').textContent = latest.score ?? 0;
+            document.getElementById('summaryLevel').textContent = latest.level ? `${latest.level}级信号` : '未触发';
+            document.getElementById('summaryKdj').textContent = `K ${Number(summary.K || 0).toFixed(1)} / D ${Number(summary.D || 0).toFixed(1)}`;
+            document.getElementById('summaryRsi').textContent = `J ${Number(summary.J || 0).toFixed(1)} / RSI ${Number(summary.RSI || 0).toFixed(1)}`;
+            document.getElementById('summaryMacd').textContent = `${Number(summary.MACD || 0).toFixed(3)}`;
+            document.getElementById('summaryVwap').textContent = `VWAP ${Number(summary.VWAP || 0).toFixed(2)} / Z ${Number(summary.VWAP_Z || 0).toFixed(2)}`;
+
+            renderSignals(signals);
+            renderMetrics(indicators[indicators.length - 1] || {});
+            renderPriceChart(data.bars || [], indicators, signals);
+            renderMomentumChart(indicators);
+        }
+
+        function renderSignals(signals) {
+            const container = document.getElementById('signalsList');
+            if (!signals.length) {
+                container.innerHTML = '<div class="empty">当前筛选级别下没有触发做T信号</div>';
+                return;
+            }
+            container.innerHTML = signals.slice().reverse().map(item => {
+                const sideClass = item.side === 'BUY' ? 'buy' : 'sell';
+                const sideText = item.side === 'BUY' ? '买点' : '卖点';
+                const timeText = item.timestamp ? item.timestamp.replace('T', ' ').slice(0, 16) : '--';
+                return `
+                    <div class="signal-item">
+                        <div class="signal-top">
+                            <div><strong>${item.label || '--'}</strong> · <span class="${sideClass}">${sideText}</span></div>
+                            <div class="signal-badge ${sideClass}" style="background:${item.side === 'BUY' ? 'var(--buy)' : 'var(--sell)'}">${item.score}</div>
+                        </div>
+                        <div class="muted">${timeText} · 价格 ${Number(item.price || 0).toFixed(2)}</div>
+                        <div><strong>原因：</strong>${item.reason || '--'}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderMetrics(item) {
+            const entries = [
+                ['K', item.K], ['D', item.D], ['J', item.J], ['RSI', item.RSI],
+                ['DIF', item.DIF], ['DEA', item.DEA], ['MACD', item.MACD], ['量比', item.vol_ratio],
+                ['VWAP', item.VWAP], ['VWAP_Z', item.VWAP_Z], ['ATR', item.ATR], ['K收盘强度', item.K_CLOSE_STRENGTH],
+                ['K实体占比', item.K_BODY_RATIO], ['ORB高点', item.ORB_HIGH], ['ORB低点', item.ORB_LOW]
+            ];
+            document.getElementById('latestMetrics').innerHTML = entries.map(([k, v]) => {
+                const val = (v === null || v === undefined || Number.isNaN(Number(v))) ? '--' : Number(v).toFixed(3);
+                return `<div class="kv-item"><span class="muted">${k}</span><strong>${val}</strong></div>`;
+            }).join('');
+        }
+
+        function renderPriceChart(bars, indicators, signals) {
+            const times = bars.map(x => x.ts.slice(11, 16));
+            const candles = bars.map(x => [x.open, x.close, x.low, x.high]);
+            const vwap = indicators.map(x => x.VWAP ?? null);
+            const bbUpper = indicators.map(x => x.BB_UPPER ?? null);
+            const bbLower = indicators.map(x => x.BB_LOWER ?? null);
+            const buySignals = signals.filter(x => x.side === 'BUY').map(sig => {
+                const idx = bars.findIndex(b => b.ts === sig.timestamp);
+                return idx >= 0 ? {
+                    value: [times[idx], sig.price],
+                    itemStyle: { color: '#f4c542' },
+                    label: { show: true, formatter: `${sig.level || ''}买`, position: 'top', color: '#7a5600', fontWeight: 'bold' }
+                } : null;
+            }).filter(Boolean);
+            const sellSignals = signals.filter(x => x.side === 'SELL').map(sig => {
+                const idx = bars.findIndex(b => b.ts === sig.timestamp);
+                return idx >= 0 ? {
+                    value: [times[idx], sig.price],
+                    itemStyle: { color: '#2563eb' },
+                    label: { show: true, formatter: `${sig.level || ''}卖`, position: 'bottom', color: '#0f2f7a', fontWeight: 'bold' }
+                } : null;
+            }).filter(Boolean);
+
+            priceChart.setOption({
+                animation: false,
+                grid: { left: 44, right: 24, top: 36, bottom: 36 },
+                tooltip: { trigger: 'axis' },
+                legend: { top: 0, data: ['K线', 'VWAP', '布林上轨', '布林下轨', '买点★', '卖点★'] },
+                xAxis: { type: 'category', data: times, boundaryGap: false },
+                yAxis: { type: 'value', scale: true },
+                series: [
+                    { name: 'K线', type: 'candlestick', data: candles, itemStyle: { color: '#d84a38', color0: '#0f8f62', borderColor: '#d84a38', borderColor0: '#0f8f62' } },
+                    { name: 'VWAP', type: 'line', data: vwap, smooth: true, symbol: 'none', lineStyle: { color: '#0f5d73', width: 2 } },
+                    { name: '布林上轨', type: 'line', data: bbUpper, smooth: true, symbol: 'none', lineStyle: { color: '#c96f2d', width: 1, type: 'dashed' } },
+                    { name: '布林下轨', type: 'line', data: bbLower, smooth: true, symbol: 'none', lineStyle: { color: '#c96f2d', width: 1, type: 'dashed' } },
+                    { name: '买点★', type: 'scatter', data: buySignals, symbol: 'star', symbolSize: 22, z: 20, emphasis: { scale: 1.35 } },
+                    { name: '卖点★', type: 'scatter', data: sellSignals, symbol: 'star', symbolSize: 22, z: 20, emphasis: { scale: 1.35 } }
+                ]
+            }, true);
+        }
+
+        function renderMomentumChart(indicators) {
+            const times = indicators.map(x => x.ts.slice(11, 16));
+            momentumChart.setOption({
+                animation: false,
+                grid: { left: 44, right: 44, top: 36, bottom: 30 },
+                tooltip: { trigger: 'axis' },
+                legend: { top: 0, data: ['K', 'D', 'J', 'RSI', 'MACD'] },
+                xAxis: { type: 'category', data: times },
+                yAxis: [
+                    { type: 'value', min: -10, max: 110 },
+                    { type: 'value', position: 'right', scale: true }
+                ],
+                series: [
+                    { name: 'K', type: 'line', smooth: true, symbol: 'none', data: indicators.map(x => x.K), lineStyle: { color: '#c96f2d' } },
+                    { name: 'D', type: 'line', smooth: true, symbol: 'none', data: indicators.map(x => x.D), lineStyle: { color: '#0f5d73' } },
+                    { name: 'J', type: 'line', smooth: true, symbol: 'none', data: indicators.map(x => x.J), lineStyle: { color: '#4f677a' } },
+                    { name: 'RSI', type: 'line', smooth: true, symbol: 'none', data: indicators.map(x => x.RSI), lineStyle: { color: '#d84a38', type: 'dashed' } },
+                    { name: 'MACD', type: 'bar', yAxisIndex: 1, data: indicators.map(x => x.MACD), itemStyle: { color: params => params.value >= 0 ? '#d84a38' : '#0f8f62' } }
+                ]
+            }, true);
+        }
+        async function addToWatchlist() {
+            const symbol = document.getElementById('symbolInput').value.trim();
+            if (!symbol) return;
+            await fetchJson(`${API_BASE}/watchlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol }) });
+            await loadOverview();
+        }
+
+        async function removeFromWatchlist() {
+            if (!currentSymbol) return;
+            await fetchJson(`${API_BASE}/watchlist/${encodeURIComponent(currentSymbol)}`, { method: 'DELETE' });
+            if (document.getElementById('symbolInput').value.trim() === currentSymbol) {
+                document.getElementById('symbolInput').value = '';
+                currentSymbol = '';
+            }
+            latestDashboard = null;
+            await loadOverview();
+            loadDashboard(false);
+        }
+
+        async function init() {
+            await loadHealth();
+            await loadOverview();
+            if (currentSymbol) {
+                document.getElementById('symbolInput').value = currentSymbol;
+                await loadDashboard();
+            }
+            startAutoRefresh();
+        }
+
+        init();
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
